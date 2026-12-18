@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Simulador FONADE Unicauca v3.5</title>
+<title>Simulador Financiero para Proyectos de Inversión · v4.0</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root {
-  /* Un solo mundo visual: el libro de Excel del simulador (azul Unicauca, entradas amarillas) dentro de un marco de trabajo sobrio. */
+  /* Paleta base — se sobreescriben por rol mediante style="" en <html> */
   --navy: #1F3864;
   --accent: #2F5597;
   --ink: #1B2433;
@@ -19,6 +19,8 @@
   --good: #2E7D32;
   --warn: #9C5700;
   --bad: #C62828;
+  --kpi-ok: #8FD19E;
+  --kpi-bad: #FF9A9A;
   --font-ui: "Source Sans 3", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-grid: Arial, "Liberation Sans", Helvetica, sans-serif;
   color-scheme: light;
@@ -35,11 +37,12 @@ button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible
 .brand b { font-size: 16px; font-weight: 700; letter-spacing: .1px; white-space: nowrap; }
 .brand span { font-size: 12.5px; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 46ch; }
 .ed { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; background: rgba(255,255,255,.16); border-radius: 4px; padding: 2px 6px; margin-left: 6px; vertical-align: 2px; }
+.role-badge { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .8px; background: var(--accent); color: #fff; border-radius: 10px; padding: 2px 8px; margin-left: 8px; vertical-align: 2px; }
 .kpis { display: flex; gap: 8px; flex-wrap: wrap; }
 .kpi { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); border-radius: 6px; padding: 3px 9px; display: flex; flex-direction: column; min-width: 92px; cursor: pointer; text-align: left; color: #fff; }
 .kpi small { font-size: 11px; opacity: .8; }
 .kpi strong { font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.kpi.ok { border-color: #8FD19E; } .kpi.bad { border-color: #FF9A9A; background: rgba(198,40,40,.28); } .kpi.warn { border-color: #FFD27A; }
+.kpi.ok { border-color: var(--kpi-ok); } .kpi.bad { border-color: var(--kpi-bad); background: rgba(198,40,40,.28); } .kpi.warn { border-color: #FFD27A; }
 .ctl { display: flex; align-items: center; gap: 6px; font-size: 12.5px; }
 .seg { display: inline-flex; border: 1px solid rgba(255,255,255,.35); border-radius: 6px; overflow: hidden; }
 .seg button { background: transparent; border: 0; color: #fff; padding: 4px 10px; cursor: pointer; }
@@ -96,7 +99,7 @@ table.g td.sel { box-shadow: inset 0 0 0 2px var(--accent); }
 table.g td.flash { animation: flash 1.8s ease-out; }
 @keyframes flash { 0%, 35% { box-shadow: inset 0 0 0 3px #FF8A00; } 100% { box-shadow: inset 0 0 0 0 transparent; } }
 table.g td.nt::after { content: ""; position: absolute; top: 0; right: 0; border-left: 6px solid transparent; border-top: 6px solid #D9302C; z-index: 2; }
-table.g td.fr, table.g td.frc { position: sticky; }
+table.g td.fr { position: sticky; z-index: 3; }
 table.g select.cs { width: 100%; border: 0; background: transparent; font: inherit; color: inherit; padding: 0; cursor: pointer; appearance: auto; }
 .ed-in { position: absolute; z-index: 20; border: 2px solid var(--accent); font-family: var(--font-grid); font-size: 13px; padding: 1px 3px; background: #fff; color: #000; box-shadow: 0 4px 14px rgba(20,40,80,.25); }
 .ed-err { position: absolute; z-index: 21; background: var(--bad); color: #fff; font-size: 12.5px; padding: 5px 9px; border-radius: 6px; max-width: 360px; box-shadow: 0 6px 18px rgba(0,0,0,.2); }
@@ -118,38 +121,63 @@ table.g select.cs { width: 100%; border: 0; background: transparent; font: inher
 .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 9px 16px; border-radius: 8px; z-index: 90; font-size: 13.5px; box-shadow: 0 8px 20px rgba(0,0,0,.25); display: none; max-width: 92vw; }
 .toast.show { display: block; }
 
+/* ---------- splash de selección de rol ---------- */
+.splash-bg { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #1F3864 0%, #2F5597 100%); font-family: var(--font-ui); padding: 24px; }
+.splash { max-width: 920px; width: 100%; text-align: center; }
+.splash h1 { color: #fff; font-size: 28px; font-weight: 700; margin: 0 0 6px; }
+.splash p.sub { color: rgba(255,255,255,.8); font-size: 15px; margin: 0 0 32px; }
+.role-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.role-card { background: #fff; border-radius: 12px; padding: 24px 18px; cursor: pointer; transition: transform .15s, box-shadow .15s; text-align: center; border: 2px solid transparent; }
+.role-card:hover { transform: translateY(-4px); box-shadow: 0 12px 36px rgba(0,0,0,.2); }
+.role-card:focus-visible { border-color: var(--accent); }
+.role-card .icon { font-size: 36px; margin-bottom: 10px; display: block; }
+.role-card h3 { margin: 0 0 4px; font-size: 17px; color: var(--ink); }
+.role-card .badge { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; border-radius: 10px; padding: 2px 8px; display: inline-block; margin-bottom: 8px; }
+.role-card p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.4; }
+.splash .ver { color: rgba(255,255,255,.5); font-size: 12px; margin-top: 24px; }
+
 @media (max-width: 900px) {
   nav.side { display: none; }
   .mobnav { display: block; padding: 6px 16px; background: var(--paper); border-bottom: 1px solid var(--line); }
   .mobnav select { width: 100%; padding: 6px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
-  .brand b { white-space: normal; }
-  .brand span { max-width: 80vw; }
+  .brand span { max-width: 60vw; }
   .kpi { min-width: 80px; }
+  .role-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 500px) {
+  .role-grid { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { table.g td.flash { animation: none; box-shadow: inset 0 0 0 3px #FF8A00; } }
 @media print {
   body { overflow: visible; display: block; height: auto; }
   .top, .info, nav.side, .mobnav, .tip, .toast { display: none !important; }
   .body, main { display: block; overflow: visible; }
-  table.g td.fr, table.g td.frc { position: static; }
+  table.g td.fr { position: static; }
 }
 
 
-.splash-bg{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#1F3864 0%,#2F5597 50%,#1F3864 100%);font-family:"Source Sans 3","Segoe UI",system-ui,sans-serif;color:#fff}
+.splash-bg{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#1a2a4a 0%,#2F5597 50%,#1a2a4a 100%);
+  font-family:"Source Sans 3","Segoe UI",system-ui,sans-serif;color:#fff;padding:24px}
 .splash-bg.hidden{display:none}
-.splash{text-align:center;max-width:640px;padding:40px 32px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);border-radius:16px;backdrop-filter:blur(6px)}
-.splash h1{font-size:26px;font-weight:700;margin:0 0 4px;letter-spacing:.2px}
-.splash .sub{font-size:15px;opacity:.85;margin-bottom:8px}
-.splash .ver{font-size:12px;opacity:.6;margin-bottom:32px}
-.splash .crest{width:80px;height:80px;margin:0 auto 20px;background:rgba(255,255,255,.12);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:700;letter-spacing:1px}
-.splash .choices{display:flex;gap:20px;justify-content:center;flex-wrap:wrap}
-.splash .card{flex:1 1 240px;max-width:280px;padding:28px 24px 24px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:12px;cursor:pointer;transition:transform .15s,background .15s;text-align:center;text-decoration:none;color:#fff}
-.splash .card:hover,.splash .card:focus-visible{transform:translateY(-3px);background:rgba(255,255,255,.18);outline:none}
-.splash .card .icon{font-size:36px;margin-bottom:10px;display:block}
-.splash .card .role{font-size:18px;font-weight:700;margin-bottom:8px}
-.splash .card .desc{font-size:13px;opacity:.85;line-height:1.5}
-.splash .card .badge{display:inline-block;margin-top:12px;padding:3px 10px;background:rgba(255,255,255,.15);border-radius:20px;font-size:11px;font-weight:600;letter-spacing:.3px;text-transform:uppercase}
-.splash .foot{margin-top:28px;font-size:12px;opacity:.5}
+.splash{text-align:center;max-width:960px;width:100%}
+.splash h1{font-size:28px;font-weight:700;margin:0 0 6px;letter-spacing:.2px}
+.splash .sub{font-size:15px;opacity:.85;margin-bottom:6px}
+.splash .ver{font-size:12px;opacity:.5;margin-bottom:36px}
+.role-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:0 auto;max-width:900px}
+@media(max-width:800px){.role-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:460px){.role-grid{grid-template-columns:1fr}}
+.role-card{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:14px;
+  padding:28px 18px 22px;cursor:pointer;transition:transform .15s,background .15s,border-color .15s;
+  text-align:center;color:#fff;outline:none}
+.role-card:hover,.role-card:focus-visible{transform:translateY(-4px);background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.4)}
+.role-card .icon{font-size:38px;margin-bottom:10px;display:block}
+.role-card h3{margin:0 0 6px;font-size:17px;font-weight:700}
+.role-card p{margin:0 0 12px;font-size:12.5px;opacity:.8;line-height:1.45}
+.role-card .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:10px;
+  font-weight:700;letter-spacing:.5px;text-transform:uppercase;background:rgba(255,255,255,.15)}
+.splash .foot{margin-top:28px;font-size:12px;opacity:.4}
+.splash .foot a{color:rgba(255,255,255,.6);text-decoration:none}
 
 </style>
 </head>
@@ -157,32 +185,18 @@ table.g select.cs { width: 100%; border: 0; background: transparent; font: inher
 
 <div class="splash-bg" id="splashBg">
   <div class="splash">
-    <div class="crest">UC</div>
-    <h1>Simulador FONADE Unicauca 2026</h1>
-    <div class="sub">Formulaci&oacute;n y evaluaci&oacute;n de proyectos de inversi&oacute;n</div>
-    <div class="ver">versi&oacute;n 3.5 &middot; noviembre 2026 &middot; Universidad del Cauca &middot; FCCEA</div>
-    <div class="choices">
-      <button class="card" id="btnDoc" tabindex="0" aria-label="Entrar como docente">
-        <span class="icon">&#127891;</span>
-        <div class="role">Docente</div>
-        <div class="desc">27 hojas, f&oacute;rmulas visibles, hojas de auditor&iacute;a, casos patr&oacute;n y par&aacute;metros editables</div>
-        <span class="badge">Edici&oacute;n completa</span>
-      </button>
-      <button class="card" id="btnEst" tabindex="0" aria-label="Entrar como estudiante">
-        <span class="icon">&#128203;</span>
-        <div class="role">Estudiante</div>
-        <div class="desc">22 hojas, captura guiada, controles de coherencia y resultado en lenguaje sencillo</div>
-        <span class="badge">Edici&oacute;n guiada</span>
-      </button>
-    </div>
-    <div class="foot">Especializaci&oacute;n en Gerencia de Proyectos &middot; Formulaci&oacute;n de Proyectos</div>
+    <h1>Simulador Financiero para Proyectos de Inversi&oacute;n</h1>
+    <div class="sub">Formulaci&oacute;n y evaluaci&oacute;n financiera de proyectos</div>
+    <div class="ver">v4.0 &middot; 2026</div>
+    <div class="role-grid" id="roleGrid"></div>
+    <div class="foot">Motor de c&aacute;lculo validado &middot; Modelo financiero adaptado</div>
   </div>
 </div>
 
 <div id="app" style="display:none"></div>
 <noscript><p style="padding:24px">Este simulador necesita JavaScript.</p></noscript>
 <script>
-// ===== Motor de c&aacute;lculo =====
+// ===== Motor de cálculo =====
 // Motor de cálculo del simulador: reproduce la semántica de Excel/LibreOffice para las funciones que usa el libro.
 // W[s][r][c] guarda el valor de cada celda (constante, entrada o resultado de fórmula).
 const ENG = (function () {
@@ -301,31 +315,9 @@ const ENG = (function () {
   // ---------------- funciones
   function* flat(args, inRangeOnly) { for (const a of args) { if (a instanceof Rng) { for (const v of a.each()) yield [v, true]; } else if (Array.isArray(a)) { for (const row of a) for (const v of row) yield [v, true]; } else yield [a, false]; } }
   function nums(args) { const o = []; for (const [v, rg] of flat(args)) { if (v instanceof XErr) throw v; if (rg) { if (typeof v === 'number') o.push(v); } else if (v !== undefined) o.push(num(v)); } return o; }
-  // Redondeo idéntico a rtl::math::round de LibreOffice (modo corregido): corrección de 9·10^-k según la magnitud.
-  // ROUND al estilo LibreOffice (rtl::math::round + approxValue): validado contra 2.688 resultados de LO 24.2 (4 discrepancias en la cifra 15–16).
-  function approxLO(v) {
-    if (v === 0 || !isFinite(v)) return v;
-    const e = Math.floor(Math.log10(v)); const n = 14 - e; const f = Math.pow(10, Math.abs(n));
-    let w = n < 0 ? v / f : v * f; if (!isFinite(w)) return v;
-    w = Math.round(w); w = n < 0 ? w * f : w / f; return isFinite(w) ? w : v;
-  }
   function roundHalfAway(x, d) {
-    if (x === 0 || !isFinite(x)) return x;
-    const sign = x < 0 ? -1 : 1; let a = Math.abs(x);
-    if (d === 0) return sign * Math.floor(a + 0.5);
-    if (d >= 0 && (a >= 4503599627370496 || Number.isInteger(a))) return x;
-    if (d > 300 || d < -300) return x;
-    if (d > 0) { const nDec = 52 - Math.floor(Math.log2(a)); if (nDec <= 0) return x; if (nDec < d) d = nDec; }
-    const f = Math.pow(10, Math.abs(d));
-    let v = d < 0 ? a / f : a * f; if (!isFinite(v)) return x;
-    v = Math.round(approxLO(v)); v = d < 0 ? v * f : v / f;
-    return sign * v;
-  }
-  // Dígitos de un número positivo con dd decimales: exactos bajo 2^53; por encima, 15 cifras significativas y ceros (como LibreOffice y Excel).
-  function plainFixed(a, dd) {
-    if (a < 9007199254740992) return a.toFixed(dd);
-    const [m, e] = a.toExponential(14).split('e'); const digits = m.replace('.', ''); const exp = +e;
-    return (exp + 1 > digits.length ? digits.padEnd(exp + 1, '0') : digits) + (dd ? '.' + '0'.repeat(dd) : '');
+    const f = Math.pow(10, d); let y = Math.abs(x) * f; y = parseFloat(y.toPrecision(15));
+    return Math.sign(x) * Math.round(y) / f;
   }
   function critFn(crit) {
     if (crit instanceof Rng) crit = crit.at(0, 0);
@@ -359,12 +351,12 @@ const ENG = (function () {
     OR: (...a) => { let any = false, res = false; for (const [v, rg] of flat(a)) { if (v instanceof XErr) throw v; if (v === null || v === undefined) continue; if (typeof v === 'string') { if (rg) continue; throw E.VAL; } any = true; if (T(v)) res = true; } if (!any) throw E.VAL; return res; },
     N: v => { if (v instanceof Rng) v = v.at(0, 0); if (v instanceof XErr) throw v; return typeof v === 'number' ? v : (typeof v === 'boolean' ? (v ? 1 : 0) : 0); },
     ABS: v => un(v, x => Math.abs(num(chk(x)))),
-    ROUND: (x, d) => bin(x, d === undefined ? 0 : d, (a, b) => roundHalfAway(num(chk(a)), Math.trunc(num(chk(b))))),
-    ROUNDUP: (x, d) => bin(x, d === undefined ? 0 : d, (a, b) => { a = num(chk(a)); b = Math.trunc(num(chk(b))); const f = Math.pow(10, b); const y = parseFloat((Math.abs(a) * f).toPrecision(15)); return Math.sign(a) * Math.ceil(y) / f; }),
+    ROUND: (x, d) => { x = num(x); d = d === undefined ? 0 : Math.trunc(num(d)); return roundHalfAway(x, d); },
+    ROUNDUP: (x, d) => { x = num(x); d = d === undefined ? 0 : Math.trunc(num(d)); const f = Math.pow(10, d); let y = parseFloat((Math.abs(x) * f).toPrecision(15)); return Math.sign(x) * Math.ceil(y) / f; },
     FIXED: (x, d, nc) => {
       x = num(x); d = (d === undefined || d === null) ? 2 : Math.trunc(num(d)); nc = nc === undefined ? false : T(nc);
       const r = roundHalfAway(x, d); const dd = Math.max(0, d);
-      let [ip, fp] = plainFixed(Math.abs(r), dd).split('.');
+      let [ip, fp] = Math.abs(r).toFixed(dd).split('.');
       if (!nc) ip = ip.replace(/\B(?=(\d{3})+(?!\d))/g, LOC.grp);
       return (r < 0 ? '-' : '') + ip + (fp ? LOC.dec + fp : '');
     },
@@ -419,9 +411,8 @@ const ENG = (function () {
       rate = num(rate); n = num(n); pv = num(pv); fv = fv === undefined ? 0 : num(fv); type = type === undefined ? 0 : num(type);
       if (n === 0) throw E.NUM;
       if (rate === 0) return -(pv + fv) / n;
-      // fórmula de LibreOffice (ScGetPMT) con log1p/expm1
-      const ln = n * Math.log1p(rate);
-      return -((fv + pv * Math.exp(ln)) * rate / (Math.expm1(ln) * (1 + rate * (type ? 1 : 0))));
+      const t = Math.pow(1 + rate, n);
+      return -(rate * (pv * t + fv)) / ((1 + rate * (type ? 1 : 0)) * (t - 1));
     },
     IRR: (vals, guess) => {
       const v = []; for (const x of rangeVals(vals)) { if (x instanceof XErr) throw x; if (typeof x === 'number') v.push(x); }
@@ -468,7 +459,7 @@ const ENG = (function () {
   }
   function evalAt(fid, r, c) { try { let v = fns[fid](r, c); if (v instanceof Rng) v = v.at(0, 0); return v; } catch (e) { if (e instanceof XErr) return e; throw e; } }
   function setLocale(l) { Object.assign(LOC, l); }
-  return { XErr, E, V, R, F, T, ADD, SUB, MUL, DIV, POW, CAT, NEG, EQ, NE, LT, GT, LE, GE, IFERROR, ISNUMBER, ERR, load, recalc, setInput, get, evalAt, setLocale, LOC, Rng, approxEq, roundHalfAway, plainFixed, inputs, key, W: () => W };
+  return { XErr, E, V, R, F, T, ADD, SUB, MUL, DIV, POW, CAT, NEG, EQ, NE, LT, GT, LE, GE, IFERROR, ISNUMBER, ERR, load, recalc, setInput, get, evalAt, setLocale, LOC, Rng, approxEq, roundHalfAway, inputs, key, W: () => W };
 })();
 const { V, R, F, T, ADD, SUB, MUL, DIV, POW, CAT, NEG, EQ, NE, LT, GT, LE, GE, IFERROR, ISNUMBER, ERR } = ENG;
 
@@ -2843,10 +2834,96 @@ const FN_ESTUDIANTE=[
 
 </script>
 <script>
-// ===== Aplicaci&oacute;n (funci&oacute;n diferida) =====
+// ===== Configuración de roles =====
+// ===== Configuración de roles v4.0 =====
+const ROLES = {
+  capacitador: {
+    label: 'Capacitador',
+    icon: '\uD83C\uDF93',
+    desc: 'Vista completa para formadores: 27 hojas, f\u00f3rmulas visibles, panel pedag\u00f3gico y par\u00e1metros editables',
+    badge: 'Edici\u00f3n pedag\u00f3gica',
+    edition: 'docente',
+    palette: {
+      navy: '#1B3A5C', accent: '#C7963E', surface: '#F4F3EF',
+      paper: '#FFFFFF', line: '#D5D0C5', kpiOk: '#4A8C5C', kpiBad: '#B23030'
+    },
+    sheets: 'all',
+    showFormulas: true,
+    groupFilter: null,
+    language: 'academic',
+    showLevelSelector: true,
+    hiddenSheets: [],
+    defaultLevel: null,
+    features: { controlPanel: true, wizard: false, dashboard: false, brandCustom: false, collapsible: true, tooltips: true }
+  },
+  capacitando: {
+    label: 'Capacitando',
+    icon: '\uD83D\uDCCB',
+    desc: 'Vista guiada paso a paso: 22 hojas, validaciones did\u00e1cticas y lenguaje accesible',
+    badge: 'Edici\u00f3n guiada',
+    edition: 'estudiante',
+    palette: {
+      navy: '#1A6B8A', accent: '#3DA87A', surface: '#F0F7F4',
+      paper: '#FFFFFF', line: '#C5DDD3', kpiOk: '#2E8B57', kpiBad: '#D35400'
+    },
+    sheets: 'student',
+    showFormulas: false,
+    groupFilter: function(g) { return g !== 'Docente'; },
+    language: 'didactic',
+    showLevelSelector: true,
+    hiddenSheets: [],
+    defaultLevel: null,
+    features: { controlPanel: false, wizard: true, dashboard: false, brandCustom: false, collapsible: true, tooltips: true }
+  },
+  consultor: {
+    label: 'Consultor',
+    icon: '\uD83D\uDCBC',
+    desc: 'Vista profesional: todas las hojas, f\u00f3rmulas visibles, personalizaci\u00f3n de marca y PDF con membrete',
+    badge: 'Edici\u00f3n profesional',
+    edition: 'docente',
+    palette: {
+      navy: '#2D3436', accent: '#00897B', surface: '#F5F5F5',
+      paper: '#FFFFFF', line: '#E0E0E0', kpiOk: '#00897B', kpiBad: '#C62828'
+    },
+    sheets: 'all',
+    showFormulas: true,
+    groupFilter: null,
+    language: 'professional',
+    showLevelSelector: false,
+    hiddenSheets: ['Captura_Basica', 'Guia_Rutas'],
+    defaultLevel: 'Avanzado (completo)',
+    features: { controlPanel: false, wizard: false, dashboard: false, brandCustom: true, collapsible: true, tooltips: false }
+  },
+  cliente: {
+    label: 'Cliente',
+    icon: '\uD83D\uDCCA',
+    desc: 'Vista ejecutiva: navegaci\u00f3n simplificada, panel de indicadores (VAN/TIR/payback) y lenguaje de decisiones',
+    badge: 'Edici\u00f3n ejecutiva',
+    edition: 'estudiante',
+    palette: {
+      navy: '#1A237E', accent: '#1E88E5', surface: '#FAFAFA',
+      paper: '#FFFFFF', line: '#E8EAF6', kpiOk: '#43A047', kpiBad: '#E53935'
+    },
+    sheets: 'executive',
+    showFormulas: false,
+    groupFilter: function(g) { return g !== 'Docente' && g !== 'Datos del proyecto'; },
+    language: 'executive',
+    showLevelSelector: false,
+    hiddenSheets: ['Captura_Basica', 'Guia_Rutas'],
+    defaultLevel: 'Avanzado (completo)',
+    features: { controlPanel: false, wizard: false, dashboard: true, brandCustom: false, collapsible: false, tooltips: false }
+  }
+};
+
+</script>
+<script>
+// ===== Aplicación (función diferida) =====
 function __startApp() {
   'use strict';
-  const M = MODEL, ED = M.edition, VERSION = '3.5';
+  // ===== v4.0: configuración de rol inyectada desde el boot =====
+  const ROLE = window.__ROLE || {};
+  const ROLE_ID = ROLE.id || 'capacitador';
+  const M = MODEL, ED = M.edition, VERSION = '4.0';
   const SN = M.sheets.map(s => s.name);
   const SIDX = Object.fromEntries(SN.map((n, i) => [n, i]));
   const LABEL = {
@@ -2856,7 +2933,7 @@ function __startApp() {
     Evaluacion: 'Evaluación', Equilibrio: 'Punto de equilibrio', Sensibilidad: 'Sensibilidad', Eval_Social: 'Evaluación social',
     Calc_Sens: 'Cálculo de sensibilidad', Cruce_Auditorias: 'Cruce de auditorías', Cambios: 'Registro de cambios', Casos_Patron: 'Casos patrón', Ref_Ejemplo: 'Datos del ejemplo'
   };
-  const GROUPS = [
+  const ALL_GROUPS = [
     ['Empezar', ['Inicio', 'Captura_Basica', 'Guia_Rutas']],
     ['Resultados', ['Tablero', 'Graficos', 'Controles']],
     ['Datos del proyecto', ['Parametros', 'Mercado', 'Ingresos', 'Costos', 'CAPEX', 'Nomina', 'Gastos', 'Financiacion']],
@@ -2864,17 +2941,26 @@ function __startApp() {
     ['Evaluación', ['Evaluacion', 'Equilibrio', 'Sensibilidad', 'Eval_Social']],
     ['Docente', ['Calc_Sens', 'Cruce_Auditorias', 'Cambios', 'Casos_Patron', 'Ref_Ejemplo']]
   ];
+  // Filtrar grupos según rol y ocultar hojas específicas (consultoría)
+  const _hidden = ROLE.hiddenSheets || [];
+  const GROUPS = ALL_GROUPS
+    .filter(g => !ROLE.groupFilter || ROLE.groupFilter(g[0]))
+    .map(g => _hidden.length ? [g[0], g[1].filter(s => _hidden.indexOf(s) === -1)] : g)
+    .filter(g => g[1].length > 0);
   const slug = n => n.toLowerCase().replace(/_/g, '-');
   const BYSLUG = Object.fromEntries(SN.map(n => [slug(n), n]));
-  const STORE_KEY = 'fonade-unicauca-v35-' + ED;
+  const STORE_KEY = 'sim-fonade-v40-' + ROLE_ID + '-' + ED;
   const $ = (sel, el) => (el || document).querySelector(sel);
   const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   const colL = c => { let s = ''; while (c) { s = String.fromCharCode(65 + (c - 1) % 26) + s; c = Math.floor((c - 1) / 26); } return s; };
   const colN = L => { let n = 0; for (const ch of L) n = n * 26 + ch.charCodeAt(0) - 64; return n; };
   const addr = (s, r, c) => SN[s] + '!' + colL(c) + r;
 
-  // ======================================================= formatos numéricos (convención es-CO)
-  const DEC = ',', GRP = '.';
+  // ======================================================= formatos numéricos (detección automática de locale)
+  // v4.0: detectar separador decimal del navegador en vez de forzar es-CO
+  const _locTest = (1.1).toLocaleString(navigator.language || 'es-CO');
+  const DEC = _locTest.indexOf(',') > 0 ? ',' : '.';
+  const GRP = DEC === ',' ? '.' : ',';
   const ERRES = { '#DIV/0!': '#¡DIV/0!', '#VALUE!': '#¡VALOR!', '#N/A': '#N/D', '#NUM!': '#¡NUM!', '#REF!': '#¡REF!' };
   function splitSections(code) { const out = []; let cur = '', q = false; for (let i = 0; i < code.length; i++) { const ch = code[i]; if (ch === '"') q = !q; if (ch === ';' && !q) { out.push(cur); cur = ''; } else cur += ch; } out.push(cur); return out; }
   function parseSection(sec) {
@@ -2912,7 +2998,7 @@ function __startApp() {
     if (P.pct) x *= 100;
     if (P.scale) x /= Math.pow(1000, P.scale);
     let r = ENG.roundHalfAway(x, P.maxDec);
-    let [ip, fp = ''] = ENG.plainFixed(Math.abs(r), P.maxDec).split('.');
+    let [ip, fp = ''] = Math.abs(r).toFixed(P.maxDec).split('.');
     while (fp.length > P.minDec && fp.endsWith('0')) fp = fp.slice(0, -1);
     if (ip === '0' && P.minInt === 0) ip = '';
     while (ip.length < P.minInt) ip = '0' + ip;
@@ -2981,22 +3067,24 @@ function __startApp() {
   function persist() { savedAt = new Date().toISOString(); storageSet({ version: VERSION, saved: savedAt, inputs: currentInputs() }); updateSaved(); }
 
   // ======================================================= DOM base
-  document.title = 'Simulador FONADE Unicauca v3.5';
+  // v4.0: título genérico y badge de rol dinámico
+  const _roleLabel = ROLE.label || (ED === 'docente' ? 'Docente' : 'Estudiante');
+  const _roleBadge = ROLE.badge || (ED === 'docente' ? 'Edición completa' : 'Edición guiada');
+  document.title = 'Simulador Financiero para Proyectos de Inversi\u00f3n · v4.0';
   const app = document.getElementById('app');
   app.innerHTML = `
   <header class="top">
-    <div class="brand"><b>Simulador FONADE Unicauca 2026 · v3.5<span class="ed">${ED === 'docente' ? 'Edición docente' : 'Edición estudiante'}</span></b><span id="pname"></span></div>
+    <div class="brand"><b>Simulador Financiero · v4.0<span class="ed">${esc(_roleBadge)}</span></b><span id="pname"></span></div>
     <div class="kpis" id="kpis"></div>
-    <div class="ctl"><span>Nivel</span><div class="seg" role="group" aria-label="Nivel de uso"><button id="lvB" aria-pressed="false">Básico</button><button id="lvA" aria-pressed="false">Avanzado</button></div></div>
+    ${ROLE.showLevelSelector ? '<div class="ctl"><span>Nivel</span><div class="seg" role="group" aria-label="Nivel de uso"><button id="lvB" aria-pressed="false">Básico</button><button id="lvA" aria-pressed="false">Avanzado</button></div></div>' : ''}
     <div class="ctl"><label for="escSel">Escenario</label><select id="escSel"><option>Pesimista</option><option>Base</option><option>Optimista</option></select></div>
-    <div class="menuwrap"><button class="btn" id="mBtn" aria-haspopup="true" aria-expanded="false">Proyecto ▾</button>
+    <div class="menuwrap"><button class="btn" id="mBtn" aria-haspopup="true" aria-expanded="false">Proyecto \u25BE</button>
       <div class="menu" id="menu" role="menu">
         <button data-act="save" role="menuitem">Guardar proyecto en un archivo<small>Descarga un archivo .json con sus datos</small></button>
         <button data-act="open" role="menuitem">Abrir un archivo de proyecto<small>Carga un .json guardado antes</small></button>
-        <button data-act="import" role="menuitem">Importar datos desde Excel<small>Lee las celdas de entrada de un libro v3.5 (.xlsx)</small></button>
+        <button data-act="import" role="menuitem">Importar datos desde Excel<small>Lee las celdas de entrada de un libro (.xlsx)</small></button>
         <hr>
-        <button data-act="export" role="menuitem">Exportar resultados a Excel<small>Libro .xlsx solo con valores, sin fórmulas</small></button>
-        <button data-act="pdf" role="menuitem">Descargar informe de avance en PDF<small>Resumen, datos ingresados, estados, controles y gráficos</small></button>
+        <button data-act="export" role="menuitem">Exportar resultados a Excel<small>Libro .xlsx solo con valores, sin f\u00f3rmulas</small></button>
         <button data-act="copy" role="menuitem">Copiar la hoja actual<small>Como tabla para pegar en Excel o en un documento</small></button>
         <button data-act="print" role="menuitem" id="printBtn">Imprimir la hoja actual</button>
         <hr>
@@ -3064,12 +3152,19 @@ function __startApp() {
       + `<button class="kpi ${typeof tir === 'number' ? '' : 'warn'}" data-go="Evaluacion"><small>TIR del proyecto</small><strong>${esc(tirTxt)}</strong></button>`
       + `<button class="kpi ${al > 0 ? 'bad' : (rv > 0 ? 'warn' : 'ok')}" data-go="Controles"><small>Controles</small><strong>${al > 0 ? al + ' alerta' + (al === 1 ? '' : 's') : (rv > 0 ? rv + ' por revisar' : 'Sin alertas')}</strong></button>`;
     const lv = String(ENG.get(NIVEL[0], NIVEL[1], NIVEL[2]) || '');
-    $('#lvB').setAttribute('aria-pressed', lv.startsWith('B')); $('#lvA').setAttribute('aria-pressed', lv.startsWith('A'));
+    if (ROLE.showLevelSelector) {
+      $('#lvB').setAttribute('aria-pressed', lv.startsWith('B')); $('#lvA').setAttribute('aria-pressed', lv.startsWith('A'));
+    }
     $('#escSel').value = String(ENG.get(ESCEN[0], ESCEN[1], ESCEN[2]) || 'Base');
   }
   $('#kpis').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
-  $('#lvB').onclick = () => commit(NIVEL[0], NIVEL[1], NIVEL[2], 'Básico (guiado)');
-  $('#lvA').onclick = () => commit(NIVEL[0], NIVEL[1], NIVEL[2], 'Avanzado (completo)');
+  if (ROLE.showLevelSelector) {
+    $('#lvB').onclick = () => commit(NIVEL[0], NIVEL[1], NIVEL[2], 'Básico (guiado)');
+    $('#lvA').onclick = () => commit(NIVEL[0], NIVEL[1], NIVEL[2], 'Avanzado (completo)');
+  } else if (ROLE.defaultLevel) {
+    // Consultoría: forzar nivel internamente sin mostrar selector
+    ENG.set(NIVEL[0], NIVEL[1], NIVEL[2], ROLE.defaultLevel);
+  }
   $('#escSel').onchange = e => commit(ESCEN[0], ESCEN[1], ESCEN[2], e.target.value);
   function updateSaved() {
     const el = $('#saved'); if (!savedAt) { el.textContent = ''; return; }
@@ -3186,25 +3281,24 @@ function __startApp() {
   }
   function freeze(view) {
     const f = M.sheets[view.s].freeze; if (!f) return;
-    const m = /^([A-Z]+)(\d+)$/.exec(f); if (!m) return;
-    const fc = colN(m[1]) - 1, fr = +m[2] - 1;
-    const trs = view.table.rows;
-    const okRows = fr >= 1 && trs[fr] && (trs[fr].offsetTop - trs[0].offsetTop) <= main.clientHeight * 0.38;
-    const okCols = fc >= 1 && view.colX[fc] <= main.clientWidth * 0.45;
-    const blank = td => { const bg = getComputedStyle(td).backgroundColor; if (!bg || bg === 'rgba(0, 0, 0, 0)') td.style.background = '#fff'; };
-    if (okRows) for (let i = 0; i < fr; i++) for (const td of trs[i].cells) { td.classList.add('fr'); td.style.top = (trs[i].offsetTop - trs[0].offsetTop) + 'px'; td.style.zIndex = td.classList.contains('sp') ? 7 : 6; blank(td); }
-    if (okCols) for (const tr of trs) for (const td of tr.cells) {
-      const c = +td.dataset.k % 1000, span = td.colSpan || 1;
-      if (c <= fc && c + span - 1 <= fc) { td.classList.add('frc'); td.style.left = view.colX[c - 1] + 'px'; td.style.zIndex = td.classList.contains('fr') ? 8 : 5; blank(td); }
-    }
+    const fr = +(/\d+/.exec(f) || [1])[0] - 1; if (fr < 1) return;
+    const trs = view.table.rows; if (!trs[fr]) return;
+    const h = trs[fr].offsetTop - trs[0].offsetTop;
+    if (h > main.clientHeight * 0.38) return;
+    for (let i = 0; i < fr; i++) for (const td of trs[i].cells) { td.classList.add('fr'); td.style.top = (trs[i].offsetTop - trs[0].offsetTop) + 'px'; if (!getComputedStyle(td).backgroundColor || getComputedStyle(td).backgroundColor === 'rgba(0, 0, 0, 0)') td.style.background = '#fff'; }
     view.frozen = true;
   }
+
   // ---------------- formato condicional
   const CMPOP = { equal: (a, b) => ENG.EQ(a, b), notEqual: (a, b) => ENG.NE(a, b), greaterThan: (a, b) => ENG.GT(a, b), lessThan: (a, b) => ENG.LT(a, b), greaterThanOrEqual: (a, b) => ENG.GE(a, b), lessThanOrEqual: (a, b) => ENG.LE(a, b) };
-  function cfStyles(s) {
-    const rules = M.sheets[s].cf, done = new Map();
+  function applyCF(view) {
+    const s = view.s, rules = M.sheets[s].cf;
+    for (const td of view.cf) { td.style.background = ''; td.style.color = ''; td.style.fontWeight = ''; td.style.fontStyle = ''; }
+    view.cf.clear();
+    const done = new Map();
     for (const rule of rules) {
       for (const [r1, c1, r2, c2] of rule.ranges) for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) {
+        const td = view.tds.get(r * 1000 + c) || view.table.querySelector(`td[data-k="${r * 1000 + c}"]`); if (!td) continue;
         let ok = false;
         try {
           const res = ENG.evalAt(rule.fid, r, c);
@@ -3212,35 +3306,23 @@ function __startApp() {
           else { const v = ENG.get(s, r, c); ok = !(v instanceof ENG.XErr) && !(res instanceof ENG.XErr) && !(v === null && rule.op !== 'equal') && CMPOP[rule.op](v, res) === true; }
         } catch (e) { ok = false; }
         if (!ok) continue;
-        const k = r * 1000 + c, set = done.get(k) || {}, st = rule.st;
-        if (st.bg && !set.bg) set.bg = st.bg;
-        if (st.fc && !set.fc) set.fc = st.fc;
-        if (st.b && !set.b) set.b = 1;
-        if (st.i && !set.i) set.i = 1;
-        done.set(k, set);
+        const k = r * 1000 + c; const set = done.get(k) || {}; done.set(k, set);
+        const st = rule.st;
+        if (st.bg && !set.bg) { td.style.background = '#' + st.bg; set.bg = 1; }
+        if (st.fc && !set.fc) { td.style.color = '#' + st.fc; set.fc = 1; const sel = td.querySelector('select'); if (sel) sel.style.color = '#' + st.fc; }
+        if (st.b && !set.b) { td.style.fontWeight = 'bold'; set.b = 1; }
+        if (st.i && !set.i) { td.style.fontStyle = 'italic'; set.i = 1; }
+        view.cf.add(td);
       }
-    }
-    return done;
-  }
-  function applyCF(view) {
-    for (const td of view.cf) { td.style.background = ''; td.style.color = ''; td.style.fontWeight = ''; td.style.fontStyle = ''; const sel = td.querySelector('select'); if (sel) sel.style.color = ''; }
-    view.cf.clear();
-    for (const [k, st] of cfStyles(view.s)) {
-      const td = view.tds.get(k) || view.table.querySelector(`td[data-k="${k}"]`); if (!td) continue;
-      if (st.bg) td.style.background = '#' + st.bg;
-      if (st.fc) { td.style.color = '#' + st.fc; const sel = td.querySelector('select'); if (sel) sel.style.color = '#' + st.fc; }
-      if (st.b) td.style.fontWeight = 'bold';
-      if (st.i) td.style.fontStyle = 'italic';
-      view.cf.add(td);
     }
   }
 
   // ======================================================= navegación entre hojas
-  const backStack = [];
+  const history = [];
   function go(name, opts) {
     opts = opts || {};
     if (!(name in SIDX) || !M.sheets[SIDX[name]].show) name = 'Inicio';
-    if (opts.push && cur) backStack.push({ sheet: cur, top: main.scrollTop, left: main.scrollLeft, cell: selCell });
+    if (opts.push && cur) history.push({ sheet: cur, top: main.scrollTop, left: main.scrollLeft, cell: selCell });
     cur = name; const s = SIDX[name];
     const view = VIEWS[s] || buildSheet(s);
     closeEditor(true);
@@ -3248,8 +3330,8 @@ function __startApp() {
     if (view.dirty) refreshView(view);
     placeCharts(view); if (!view.frozen) freeze(view);
     main.scrollTop = opts.top || 0; main.scrollLeft = opts.left || 0;
-    if (location.hash.slice(1) !== slug(name)) { try { window.history.replaceState(null, '', '#' + slug(name)); } catch (e) { /* entorno sin historial */ } }
-    $('#backBtn').hidden = !backStack.length; if (backStack.length) $('#backBtn').textContent = '← Volver a ' + (LABEL[backStack[backStack.length - 1].sheet] || backStack[backStack.length - 1].sheet);
+    if (location.hash.slice(1) !== slug(name)) { try { history.replaceState ? window.history.replaceState(null, '', '#' + slug(name)) : (location.hash = slug(name)); } catch (e) { /* entorno sin historial */ } }
+    $('#backBtn').hidden = !history.length; if (history.length) $('#backBtn').textContent = '← Volver a ' + (LABEL[history[history.length - 1].sheet] || history[history.length - 1].sheet);
     showInfo(s, null, null);
     updateNav();
     if (opts.cell) focusCell(s, opts.cell[0], opts.cell[1], true);
@@ -3264,8 +3346,8 @@ function __startApp() {
     selectTd(td, s, r, c);
     if (td.classList.contains('in')) { const sel = td.querySelector('select'); (sel || td).focus({ preventScroll: true }); }
   }
-  $('#backBtn').onclick = () => { const h = backStack.pop(); if (!h) return; go(h.sheet, { top: h.top, left: h.left }); if (h.cell) { const s = SIDX[h.sheet]; const td = VIEWS[s].tds.get(h.cell[0] * 1000 + h.cell[1]); if (td) { td.classList.remove('flash'); void td.offsetWidth; td.classList.add('flash'); } } };
-  $('#side').addEventListener('click', e => { const a = e.target.closest('a[data-sheet]'); if (a) { e.preventDefault(); backStack.length = 0; go(a.dataset.sheet); } });
+  $('#backBtn').onclick = () => { const h = history.pop(); if (!h) return; go(h.sheet, { top: h.top, left: h.left }); if (h.cell) { const s = SIDX[h.sheet]; const td = VIEWS[s].tds.get(h.cell[0] * 1000 + h.cell[1]); if (td) { td.classList.remove('flash'); void td.offsetWidth; td.classList.add('flash'); } } };
+  $('#side').addEventListener('click', e => { const a = e.target.closest('a[data-sheet]'); if (a) { e.preventDefault(); history.length = 0; go(a.dataset.sheet); } });
   window.addEventListener('hashchange', () => { const n = BYSLUG[location.hash.slice(1)]; if (n && n !== cur) go(n); });
 
   // ======================================================= barra de información, notas y vínculos
@@ -3285,7 +3367,7 @@ function __startApp() {
       if (isPctFmt(M.numfmts[x[3]])) parts.push('porcentaje: escriba 18 para 18 %');
     } else if (x && x[4] === 1) {
       parts.push('Celda calculada');
-      if (sh.formulas && sh.formulas[r + ',' + c]) parts.push('<code>' + esc(sh.formulas[r + ',' + c].slice(0, 400)) + '</code>');
+      if (ROLE.showFormulas && sh.formulas && sh.formulas[r + ',' + c]) parts.push('<code>' + esc(sh.formulas[r + ',' + c].slice(0, 400)) + '</code>');
     }
     const nt = sh.notes[r + ',' + c]; if (nt) parts.push('Nota: ' + esc(nt.replace(/\s+/g, ' ')));
     t.innerHTML = parts.join(' · ');
@@ -3312,8 +3394,8 @@ function __startApp() {
     const s = SIDX[cur], k = +td.dataset.k, r = Math.floor(k / 1000), c = k % 1000;
     const lk = M.sheets[s].links[r + ',' + c];
     if (lk) {
-      if (lk.startsWith('#')) { const L = parseLink(lk); if (L && L.sheet in SIDX) { if (L.sheet === cur) { backStack.push({ sheet: cur, top: main.scrollTop, left: main.scrollLeft, cell: [r, c] }); $('#backBtn').hidden = false; $('#backBtn').textContent = '← Volver'; focusCell(s, L.r, L.c, true); } else go(L.sheet, { push: true, cell: L.r > 1 || L.c > 1 ? [L.r, L.c] : null }); if (backStack.length) backStack[backStack.length - 1].cell = [r, c]; } }
-      else { const a = document.createElement('a'); a.href = lk; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
+      if (lk.startsWith('#')) { const L = parseLink(lk); if (L && L.sheet in SIDX) { if (L.sheet === cur) { history.push({ sheet: cur, top: main.scrollTop, left: main.scrollLeft, cell: [r, c] }); $('#backBtn').hidden = false; $('#backBtn').textContent = '← Volver'; focusCell(s, L.r, L.c, true); } else go(L.sheet, { push: true, cell: L.r > 1 || L.c > 1 ? [L.r, L.c] : null }); if (history.length) history[history.length - 1].cell = [r, c]; } }
+      else window.open(lk, '_blank', 'noopener');
       return;
     }
     selectTd(td, s, r, c);
@@ -3360,12 +3442,49 @@ function __startApp() {
     if (numericCell && (typeof def === 'number' || (code && code !== 'General' && typeof def !== 'string'))) return { err: 'Aquí va un número. Escríbalo sin letras; use coma para decimales (por ejemplo 1.750.905 o 0,5).' };
     return { v: t };
   }
-  function validate(s, r, c, v) {
-    const dv = DVMAP[s].get(r * 1000 + c); if (!dv || v === null || dv.t === 'list') return null;
-    if (dv.t === 'whole' || dv.t === 'decimal') {
-      const bad = typeof v !== 'number' || (dv.t === 'whole' && !Number.isInteger(v)) || (dv.op === 'between' && (v < dv.f1 || v > dv.f2));
-      if (bad) return dv.error || `Escriba un ${dv.t === 'whole' ? 'número entero' : 'número'} entre ${fmtNumber(dv.f1, 'General')} y ${fmtNumber(dv.f2, 'General')}.`;
+  /* ---- rangos semánticos: rechazan valores económicamente imposibles ---- */
+  const RANGE_RULES = [
+    { pat: /tasa|interes|interés|descuento|wacc|dtf|ipc|spread/i, min: -1, max: 2,
+      msg: 'La tasa debe estar entre –100 % y 200 %.' },
+    { pat: /porcentaje|%|pct|participaci/i, min: -1, max: 1,
+      msg: 'El porcentaje debe estar entre –100 % y 100 %.' },
+    { pat: /a[nñ]o|año|periodo|horizonte|vida.?útil/i, min: 0, max: 100,
+      msg: 'El horizonte debe estar entre 0 y 100 años.' },
+    { pat: /inversi[oó]n|costo|gasto|ingreso|precio|valor|presupuesto/i, min: -1e15, max: 1e15,
+      msg: 'El valor parece fuera de rango razonable.' }
+  ];
+  function semanticCheck(s, r, c, v) {
+    if (typeof v !== 'number') return null;
+    const x = CELL[s].get(r * 1000 + c); if (!x) return null;
+    const code = M.numfmts[x[3]] || '';
+    /* si el formato es porcentaje, el valor está en fracción (0.15 = 15 %) */
+    const isPct = isPctFmt(code);
+    /* buscar nombre de celda en la hoja para inferir contexto */
+    const hdr = ENG.get(s, r, 1);  /* columna A de la misma fila */
+    const label = typeof hdr === 'string' ? hdr : (typeof hdr === 'number' ? '' : '');
+    for (const rule of RANGE_RULES) {
+      if (isPct && (rule.pat.test('porcentaje') || rule.pat.test('tasa'))) {
+        if (v < rule.min || v > rule.max) return rule.msg;
+        return null;
+      }
+      if (rule.pat.test(label) || rule.pat.test(code)) {
+        if (v < rule.min || v > rule.max) return rule.msg;
+      }
     }
+    return null;
+  }
+  function validate(s, r, c, v) {
+    /* validación de datos de Excel (DVMAP) */
+    const dv = DVMAP[s].get(r * 1000 + c);
+    if (dv && v !== null && dv.t !== 'list') {
+      if (dv.t === 'whole' || dv.t === 'decimal') {
+        const bad = typeof v !== 'number' || (dv.t === 'whole' && !Number.isInteger(v)) || (dv.op === 'between' && (v < dv.f1 || v > dv.f2));
+        if (bad) return dv.error || `Escriba un ${dv.t === 'whole' ? 'número entero' : 'número'} entre ${fmtNumber(dv.f1, 'General')} y ${fmtNumber(dv.f2, 'General')}.`;
+      }
+    }
+    /* validación semántica de rangos (hallazgo #7) */
+    const sem = semanticCheck(s, r, c, v);
+    if (sem) return sem;
     return null;
   }
   function openEditor(td, s, r, c, firstChar) {
@@ -3435,7 +3554,7 @@ function __startApp() {
   document.addEventListener('click', e => { if (!e.target.closest('.menuwrap')) { menu.classList.remove('open'); mBtn.setAttribute('aria-expanded', false); } });
   menu.addEventListener('keydown', e => { if (e.key === 'Escape') { menu.classList.remove('open'); mBtn.focus(); } });
   menu.addEventListener('click', e => { const b = e.target.closest('button[data-act]'); if (!b) return; menu.classList.remove('open'); ACT[b.dataset.act](); });
-  const today = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
+  const today = () => new Date().toISOString().slice(0, 10);
   const fileBase = () => { const n = String(ENG.get(PNAME[0], PNAME[1], PNAME[2]) || 'proyecto').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 50); return n || 'proyecto'; };
   let dl = null; // capacidad de descargas del artefacto
   if (window.claude && typeof window.claude.use === 'function') { window.claude.use('downloads').then(x => { dl = x; }).catch(() => { }); }
@@ -3452,14 +3571,14 @@ function __startApp() {
   }
   const ACT = {
     async save() {
-      const obj = { app: 'Simulador FONADE Unicauca', version: VERSION, edicion: ED, proyecto: ENG.get(PNAME[0], PNAME[1], PNAME[2]), guardado: new Date().toISOString(), entradas: currentInputs() };
+      const obj = { app: 'Simulador Financiero para Proyectos de Inversión', version: VERSION, rol: ROLE_ID, edicion: ED, proyecto: ENG.get(PNAME[0], PNAME[1], PNAME[2]), guardado: new Date().toISOString(), entradas: currentInputs() };
       const txt = JSON.stringify(obj, null, 1);
-      const ok = await saveFile(`${fileBase()}_simulador_v35_${today()}.json`, txt, 'application/json');
+      const ok = await saveFile(`${fileBase()}_simulador_v4_${today()}.json`, txt, 'application/json');
       if (!ok) await modal('Copie sus datos', '<p>Este navegador no permitió descargar el archivo. Copie el texto y guárdelo en un archivo .json.</p><textarea readonly>' + esc(txt) + '</textarea>', [['Cerrar', 0, 'pri']]);
     },
     open() { $('#fileJson').value = ''; $('#fileJson').click(); },
     import() { $('#fileXlsx').value = ''; $('#fileXlsx').click(); },
-    async export() { const bytes = buildXlsx(); await saveFile(`${fileBase()}_resultados_v35_${today()}.xlsx`, new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); },
+    async export() { const bytes = buildXlsx(); await saveFile(`${fileBase()}_resultados_v4_${today()}.xlsx`, new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); },
     async copy() {
       const view = VIEWS[SIDX[cur]]; const s = SIDX[cur]; const sh = M.sheets[s];
       const rows = []; let maxR = 0, maxC = 0; for (const x of sh.cells) { const v = ENG.get(s, x[0], x[1]); if (v !== null && v !== '') { maxR = Math.max(maxR, x[0]); maxC = Math.max(maxC, x[1]); } }
@@ -3575,10 +3694,10 @@ function __startApp() {
     const codes = M.numfmts; let nf = '<numFmts count="' + (codes.length - 1) + '">';
     codes.forEach((cd, i) => { if (i > 0) nf += `<numFmt numFmtId="${163 + i}" formatCode="${xe(cd)}"/>`; }); nf += '</numFmts>';
     let xfs = ''; codes.forEach((cd, i) => { const id = i === 0 ? 0 : 163 + i; xfs += `<xf numFmtId="${id}" fontId="0" fillId="0" borderId="0" applyNumberFormat="1"/><xf numFmtId="${id}" fontId="1" fillId="0" borderId="0" applyNumberFormat="1" applyFont="1"/>`; });
-    const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${nf}<fonts count="2"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${codes.length * 2}">${xfs}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles><dxfs count="0"/><tableStyles count="0"/></styleSheet>`;
+    const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${nf}<fonts count="2"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${codes.length * 2}">${xfs}</cellXfs></styleSheet>`;
     const sheets = [];
     const nm = String(ENG.get(PNAME[0], PNAME[1], PNAME[2]) || '');
-    const infoRows = [['Simulador FONADE Unicauca 2026 · v3.5 — exportación de resultados'], ['Proyecto', nm], ['Edición', ED], ['Fecha de exportación', new Date().toLocaleString('es-CO')],
+    const infoRows = [['Simulador Financiero · v4.0 — exportación de resultados'], ['Proyecto', nm], ['Rol', ROLE.label || 'Capacitador'], ['Edición', ED], ['Fecha de exportación', new Date().toLocaleString('es-CO')],
       ['Contenido', 'Valores calculados, sin fórmulas. Para modificar supuestos vuelva al simulador.'], ['VAN del proyecto', ENG.get(TAB, 12, 3)], ['TIR del proyecto', ENG.get(TAB, 13, 3)], ['Dictamen', ENG.get(TAB, 9, 2)]];
     let x0 = '<sheetData>'; infoRows.forEach((row, i) => { x0 += `<row r="${i + 1}">`; row.forEach((v, j) => { const ref = colL(j + 1) + (i + 1); const st = i === 5 && j === 1 ? 2 * codes.indexOf('$#,##0;($#,##0);"-"') : (i === 6 && j === 1 ? 2 * codes.indexOf('0.0%;(0.0%);"-"') : (j === 0 ? 1 : 0)); x0 += typeof v === 'number' ? `<c r="${ref}" s="${Math.max(0, st)}"><v>${v}</v></c>` : `<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${xe(display(v))}</t></is></c>`; }); x0 += '</row>'; });
     sheets.push(['Exportacion', `<cols><col min="1" max="1" width="26" customWidth="1"/><col min="2" max="2" width="90" customWidth="1"/></cols>${x0}</sheetData>`]);
@@ -3712,398 +3831,6 @@ function __startApp() {
     return out + '</svg>';
   }
 
-  // ======================================================= informe de avance en PDF (generado en el navegador, sin bibliotecas)
-  const HELV = {"Helvetica": [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584, 761, 556, 0, 222, 556, 333, 1000, 556, 556, 333, 1000, 667, 333, 1000, 0, 611, 0, 0, 222, 222, 333, 333, 350, 556, 1000, 333, 1000, 500, 333, 944, 0, 500, 667, 278, 333, 556, 556, 556, 556, 260, 556, 333, 737, 370, 556, 584, 333, 737, 333, 400, 584, 333, 333, 333, 556, 537, 278, 333, 333, 365, 556, 834, 834, 834, 611, 667, 667, 667, 667, 667, 667, 1000, 722, 667, 667, 667, 667, 278, 278, 278, 278, 722, 722, 778, 778, 778, 778, 778, 584, 778, 722, 722, 722, 722, 667, 667, 611, 556, 556, 556, 556, 556, 556, 889, 500, 556, 556, 556, 556, 278, 278, 278, 278, 556, 556, 556, 556, 556, 556, 556, 584, 611, 556, 556, 556, 556, 500, 556, 500], "Helvetica-Bold": [278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611, 975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556, 333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584, 761, 556, 0, 278, 556, 500, 1000, 556, 556, 333, 1000, 667, 333, 1000, 0, 611, 0, 0, 278, 278, 500, 500, 350, 556, 1000, 333, 1000, 556, 333, 944, 0, 500, 667, 278, 333, 556, 556, 556, 556, 280, 556, 333, 737, 370, 556, 584, 333, 737, 333, 400, 584, 333, 333, 333, 611, 556, 278, 333, 333, 365, 556, 834, 834, 834, 611, 722, 722, 722, 722, 722, 722, 1000, 722, 667, 667, 667, 667, 278, 278, 278, 278, 722, 722, 778, 778, 778, 778, 778, 584, 778, 722, 722, 722, 722, 667, 667, 611, 556, 556, 556, 556, 556, 556, 889, 556, 556, 556, 556, 556, 278, 278, 278, 278, 611, 611, 611, 611, 611, 611, 611, 584, 611, 611, 611, 611, 611, 556, 611, 556]};
-  const WIN = { '€': 128, '‚': 130, 'ƒ': 131, '„': 132, '…': 133, '†': 134, '‡': 135, 'ˆ': 136, '‰': 137, 'Š': 138, '‹': 139, 'Œ': 140, 'Ž': 142, '‘': 145, '’': 146, '“': 147, '”': 148, '•': 149, '–': 150, '—': 151, '˜': 152, '™': 153, 'š': 154, '›': 155, 'œ': 156, 'ž': 158, 'Ÿ': 159 };
-  const REPL = { '→': '->', '←': '<-', '↑': '^', '↓': 'v', '≤': '<=', '≥': '>=', '−': '-', 'Δ': 'D', 'α': 'a', 'β': 'b', '≈': '~', '✓': 'v', '✗': 'x', '√': 'raiz', '∑': 'S', ' ': ' ', ' ': ' ', ' ': ' ' };
-  function winStr(s) {
-    let o = '';
-    for (const ch of String(s)) {
-      const c = ch.charCodeAt(0);
-      let code = c < 128 ? c : (c >= 128 && c <= 255 ? c : WIN[ch]); // 128-159: ya codificado (idempotente)
-      if (code === undefined) { if (REPL[ch] !== undefined) { o += winStr(REPL[ch]); continue; } code = 63; }
-      if (code < 32) code = 32;
-      o += String.fromCharCode(code);
-    }
-    return o;
-  }
-  const pw = (t, bold, size) => { const W = bold ? HELV['Helvetica-Bold'] : HELV.Helvetica; let w = 0; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); w += (c >= 32 && c <= 255) ? W[c - 32] : 556; } return w * size / 1000; };
-  const pesc = t => t.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
-  const rgbF = hex => { hex = String(hex).replace('#', ''); if (hex.length === 3) hex = hex.split('').map(x => x + x).join(''); return [0, 2, 4].map(i => (parseInt(hex.substr(i, 2), 16) / 255).toFixed(3)).join(' '); };
-  const f2 = n => (Math.round(n * 100) / 100).toString();
-  function wrapLines(text, bold, size, width) {
-    const out = [];
-    for (const para of winStr(text).split('\n')) {
-      const words = para.split(' '); let line = '';
-      for (const w of words) {
-        const t = line ? line + ' ' + w : w;
-        if (pw(t, bold, size) <= width || !line) { line = t; }
-        else { out.push(line); line = w; }
-        while (pw(line, bold, size) > width && line.length > 1) { let k = line.length - 1; while (k > 1 && pw(line.slice(0, k), bold, size) > width) k--; out.push(line.slice(0, k)); line = line.slice(k); }
-      }
-      out.push(line);
-    }
-    return out;
-  }
-
-  class PDFDoc {
-    constructor() { this.pages = []; this.p = null; }
-    page(w, h) { this.p = { w, h, ops: [] }; this.pages.push(this.p); return this.p; }
-    op(s) { this.p.ops.push(s); }
-    rect(x, y, w, h, fill, stroke, lw) {
-      const Y = this.p.h - y - h;
-      if (fill) this.op(`${rgbF(fill)} rg ${f2(x)} ${f2(Y)} ${f2(w)} ${f2(h)} re f`);
-      if (stroke) this.op(`${rgbF(stroke)} RG ${lw || 0.5} w ${f2(x)} ${f2(Y)} ${f2(w)} ${f2(h)} re S`);
-    }
-    line(x1, y1, x2, y2, color, lw) { this.op(`${rgbF(color || '000')} RG ${f2(lw || 0.5)} w ${f2(x1)} ${f2(this.p.h - y1)} m ${f2(x2)} ${f2(this.p.h - y2)} l S`); }
-    poly(pts, color, lw) { if (pts.length < 2) return; this.op(`${rgbF(color)} RG ${f2(lw)} w 1 J 1 j ` + pts.map((p, i) => `${f2(p[0])} ${f2(this.p.h - p[1])} ${i ? 'l' : 'm'}`).join(' ') + ' S'); }
-    circle(cx, cy, r, fill, stroke, lw) {
-      const k = 0.5523 * r, Y = this.p.h - cy;
-      const path = `${f2(cx + r)} ${f2(Y)} m ${f2(cx + r)} ${f2(Y + k)} ${f2(cx + k)} ${f2(Y + r)} ${f2(cx)} ${f2(Y + r)} c ${f2(cx - k)} ${f2(Y + r)} ${f2(cx - r)} ${f2(Y + k)} ${f2(cx - r)} ${f2(Y)} c ${f2(cx - r)} ${f2(Y - k)} ${f2(cx - k)} ${f2(Y - r)} ${f2(cx)} ${f2(Y - r)} c ${f2(cx + k)} ${f2(Y - r)} ${f2(cx + r)} ${f2(Y - k)} ${f2(cx + r)} ${f2(Y)} c`;
-      this.op(`${fill ? rgbF(fill) + ' rg ' : ''}${stroke ? rgbF(stroke) + ' RG ' + f2(lw || 0.5) + ' w ' : ''}${path} ${fill && stroke ? 'B' : fill ? 'f' : 'S'}`);
-    }
-    text(x, y, s, o) {
-      o = o || {}; const t = winStr(s), size = o.size || 9, font = o.bold ? (o.italic ? 'F4' : 'F2') : (o.italic ? 'F3' : 'F1');
-      const w = pw(t, o.bold, size); const dx = o.align === 'center' ? -w / 2 : o.align === 'right' ? -w : 0; const Y = this.p.h - y;
-      if (o.rot) { const a = o.rot * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a); this.op(`BT /${font} ${f2(size)} Tf ${rgbF(o.color || '000')} rg ${c.toFixed(4)} ${sn.toFixed(4)} ${(-sn).toFixed(4)} ${c.toFixed(4)} ${f2(x + dx * c)} ${f2(Y + dx * sn)} Tm (${pesc(t)}) Tj ET`); }
-      else this.op(`BT /${font} ${f2(size)} Tf ${rgbF(o.color || '000')} rg ${f2(x + dx)} ${f2(Y)} Td (${pesc(t)}) Tj ET`);
-      return w;
-    }
-    clip(x, y, w, h) { this.op(`q ${f2(x)} ${f2(this.p.h - y - h)} ${f2(w)} ${f2(h)} re W n`); }
-    unclip() { this.op('Q'); }
-    async bytes(title) {
-      const enc = s => { const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i) & 255; return u; };
-      const deflate = async u => { if (typeof CompressionStream === 'undefined') return null; try { return new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer()); } catch (e) { return null; } };
-      const objs = [];
-      const font = n => `<< /Type /Font /Subtype /Type1 /BaseFont /${n} /Encoding /WinAnsiEncoding >>`;
-      objs[1] = '<< /Type /Catalog /Pages 2 0 R >>';
-      objs[3] = font('Helvetica'); objs[4] = font('Helvetica-Bold'); objs[5] = font('Helvetica-Oblique'); objs[6] = font('Helvetica-BoldOblique');
-      const d = new Date(), pad = n => String(n).padStart(2, '0');
-      objs[7] = `<< /Title (${pesc(winStr(title))}) /Creator (Simulador FONADE Unicauca 2026 v3.5) /Producer (Simulador FONADE Unicauca 2026 v3.5) /CreationDate (D:${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}) >>`;
-      let id = 8; const kids = [];
-      for (const p of this.pages) {
-        const raw = enc(p.ops.join('\n')); const z = await deflate(raw);
-        objs[id] = { head: `<< /Length ${(z || raw).length}${z ? ' /Filter /FlateDecode' : ''} >>\nstream\n`, data: z || raw, tail: '\nendstream' }; const cid = id++;
-        objs[id] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${f2(p.w)} ${f2(p.h)}] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >> >> /Contents ${cid} 0 R >>`; kids.push(id++);
-      }
-      objs[2] = `<< /Type /Pages /Kids [${kids.map(k => k + ' 0 R').join(' ')}] /Count ${kids.length} >>`;
-      const chunks = []; let off = 0; const offs = [];
-      const push = u => { chunks.push(u); off += u.length; };
-      push(enc('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'));
-      for (let i = 1; i < id; i++) {
-        offs[i] = off; push(enc(`${i} 0 obj\n`));
-        const o = objs[i]; if (typeof o === 'string') push(enc(o)); else { push(enc(o.head)); push(o.data); push(enc(o.tail)); }
-        push(enc('\nendobj\n'));
-      }
-      const xref = off; let x = `xref\n0 ${id}\n0000000000 65535 f \n`; for (let i = 1; i < id; i++) x += String(offs[i]).padStart(10, '0') + ' 00000 n \n';
-      push(enc(x + `trailer\n<< /Size ${id} /Root 1 0 R /Info 7 0 R >>\nstartxref\n${xref}\n%%EOF\n`));
-      const out = new Uint8Array(off); let p = 0; for (const c of chunks) { out.set(c, p); p += c.length; } return out;
-    }
-  }
-
-  // ---------------- maquetación del informe
-  const PAGE = { P: [595.28, 841.89], L: [841.89, 595.28] }, MAR = 36, NAVYH = '1F3864';
-  class Report {
-    constructor(meta) { this.doc = new PDFDoc(); this.meta = meta; this.orient = 'P'; this.y = 0; this.started = false; }
-    get W() { return PAGE[this.orient][0]; } get H() { return PAGE[this.orient][1]; } get CW() { return this.W - 2 * MAR; }
-    newPage(orient) {
-      if (orient) this.orient = orient;
-      this.doc.page(this.W, this.H); this.started = true;
-      const d = this.doc;
-      d.text(MAR, MAR - 12, 'Informe de avance · ' + this.meta.project, { size: 7.5, color: '5B6577' });
-      d.text(this.W - MAR, MAR - 12, this.meta.when, { size: 7.5, color: '5B6577', align: 'right' });
-      d.line(MAR, MAR - 7, this.W - MAR, MAR - 7, 'D5DAE3', 0.6);
-      this.y = MAR + 4;
-    }
-    room() { return this.H - MAR - 16 - this.y; }
-    ensure(h, orient) { if (!this.started || (orient && orient !== this.orient) || h > this.room()) this.newPage(orient || this.orient); }
-    heading(txt, orient) {
-      this.ensure(60, orient);
-      if (this.y > MAR + 10) this.y += 6;
-      this.doc.rect(MAR, this.y, this.CW, 20, NAVYH);
-      this.doc.text(MAR + 7, this.y + 14, txt, { size: 11.5, bold: true, color: 'FFFFFF' });
-      this.y += 28;
-    }
-    sub(txt) { this.ensure(30); this.doc.text(MAR, this.y + 11, txt, { size: 10, bold: true, color: NAVYH }); this.y += 17; }
-    para(txt, o) {
-      o = o || {}; const size = o.size || 9, lh = size * 1.32, indent = o.indent || 0;
-      const lines = wrapLines(txt, o.bold, size, this.CW - indent);
-      for (const ln of lines) { this.ensure(lh + 2); this.doc.text(MAR + indent, this.y + size, ln, { size, bold: o.bold, italic: o.italic, color: o.color || '1B2433' }); this.y += lh; }
-      this.y += o.after == null ? 4 : o.after;
-    }
-    footers() {
-      const n = this.doc.pages.length;
-      this.doc.pages.forEach((p, i) => {
-        this.doc.p = p;
-        this.doc.text(MAR, p.h - MAR + 16, `Simulador FONADE Unicauca 2026 · v${VERSION} · ${ED === 'docente' ? 'edición docente' : 'edición estudiante'} · Universidad del Cauca`, { size: 7, color: '8A93A3' });
-        this.doc.text(p.w - MAR, p.h - MAR + 16, `Página ${i + 1} de ${n}`, { size: 7, color: '8A93A3', align: 'right' });
-      });
-    }
-  }
-
-  // ---------------- hojas del libro como tablas
-  function hasContentAt(s, r, c) { const x = CELL[s].get(r * 1000 + c); const mg = MERGE[s]; return !!(x && (x[4] === 1 || (x[5] !== null && x[5] !== undefined && x[5] !== ''))) || mg.covered.has(r * 1000 + c) || mg.anchor.has(r * 1000 + c); }
-  function usedArea(s) {
-    const sh = M.sheets[s]; let maxR = 0, maxC = 0;
-    for (const x of sh.cells) { const v = ENG.get(s, x[0], x[1]); const st = M.styles[x[2]]; if ((v !== null && v !== '') || st.bg) { if (v !== null && v !== '') maxC = Math.max(maxC, x[1]); maxR = Math.max(maxR, x[0]); } }
-    for (const [r1, c1, r2, c2] of sh.merges) { const v = ENG.get(s, r1, c1); if (v !== null && v !== '') maxC = Math.max(maxC, c2); }
-    return [maxR, maxC];
-  }
-  function sheetTable(R, s, opts) {
-    opts = opts || {};
-    const sh = M.sheets[s], mg = MERGE[s], cf = cfStyles(s);
-    const [maxR0, maxC] = usedArea(s); const maxR = opts.maxRow ? Math.min(opts.maxRow, maxR0) : maxR0;
-    const c0 = 2, r0 = opts.fromRow || 2;
-    const colPx = c => PX_W(sh.cols[c] != null ? sh.cols[c] : (c === 1 ? 2 : null));
-    let totPx = 0; for (let c = c0; c <= maxC; c++) totPx += colPx(c);
-    const orient = totPx * 0.75 > 523 * 1.02 ? 'L' : 'P';
-    R.ensure(80, orient); if (orient !== R.orient) R.newPage(orient);
-    const k = Math.min(1, R.CW / (totPx * 0.75));
-    const cx = [MAR]; for (let c = c0; c <= maxC + 1; c++) cx[c - c0 + 1] = cx[c - c0] + (c <= maxC ? colPx(c) * 0.75 * k : 0);
-    const X = c => cx[c - c0], CWd = (c, span) => cx[c - c0 + span] - cx[c - c0];
-    const skip = r => { const v = ENG.get(s, r, 2); return typeof v === 'string' && /^NIVEL (BÁSICO|AVANZADO) ·/.test(v); };
-    const rows = []; for (let r = r0; r <= maxR; r++) if (!skip(r) && !(sh.hiddenRows || []).includes(r)) rows.push(r);
-    // altura de cada fila (crece con el texto ajustado)
-    const H = new Map();
-    const cellInfo = (r, c) => {
-      const x = CELL[s].get(r * 1000 + c); if (!x) return null;
-      const st = M.styles[x[2]], o = cf.get(r * 1000 + c) || {}, v = ENG.get(s, r, c);
-      const size = Math.max(5, ((st.fs || 10) * k) * 0.95);
-      return { x, st, o, v, txt: display(v, M.numfmts[x[3]]), size, bold: !!(st.b || o.b), italic: !!(st.i || o.i) };
-    };
-    for (const r of rows) {
-      let h = Math.max(6, PX_H(sh.rows[r] != null ? sh.rows[r] : sh.defRow) * 0.75 * k);
-      for (let c = c0; c <= maxC; c++) {
-        if (mg.covered.has(r * 1000 + c)) continue; const span = mg.anchor.get(r * 1000 + c) || [1, 1];
-        if (span[0] > 1) continue;
-        const ci = cellInfo(r, c); if (!ci || !ci.st.wr || !ci.txt) continue;
-        const lines = wrapLines(ci.txt, ci.bold, ci.size, CWd(c, span[1]) - 4 * k - 2);
-        h = Math.max(h, lines.length * ci.size * 1.22 + 3);
-      }
-      H.set(r, h);
-    }
-    // bloques que no deben partirse (combinaciones verticales)
-    const blocks = []; let i = 0;
-    while (i < rows.length) {
-      let end = i, r = rows[i];
-      for (let j = i; j <= end; j++) { const rr = rows[j]; for (const [r1, c1, r2] of sh.merges) if (r1 === rr && r2 > rr) { const idx = rows.indexOf(r2); if (idx > end) end = idx; } }
-      blocks.push(rows.slice(i, end + 1)); i = end + 1;
-    }
-    for (const blk of blocks) {
-      const bh = blk.reduce((a, r) => a + H.get(r), 0);
-      R.ensure(Math.min(bh, R.H - 2 * MAR - 40));
-      const top = R.y; let y = top; const Y = new Map(); for (const r of blk) { Y.set(r, y); y += H.get(r); }
-      const d = R.doc;
-      for (const r of blk) for (let c = c0; c <= maxC; c++) {
-        const key = r * 1000 + c; if (mg.covered.has(key)) continue;
-        const span = mg.anchor.get(key) || [1, 1];
-        const ci = cellInfo(r, c); if (!ci) continue;
-        const x = X(c), w = CWd(c, Math.min(span[1], maxC - c + 1));
-        let h = 0; for (let rr = r; rr < r + span[0]; rr++) h += H.has(rr) ? H.get(rr) : 0;
-        const bg = ci.o.bg || ci.st.bg; if (bg) d.rect(x, Y.get(r), w, h, bg);
-        if (ci.st.bd) { const bw = t => ({ medium: 1, thick: 1.5 }[t] || 0.5) * Math.max(0.6, k); const bd = ci.st.bd; const yy = Y.get(r);
-          if (bd.t) d.line(x, yy, x + w, yy, bd.t[1], bw(bd.t[0])); if (bd.b) d.line(x, yy + h, x + w, yy + h, bd.b[1], bw(bd.b[0]));
-          if (bd.l) d.line(x, yy, x, yy + h, bd.l[1], bw(bd.l[0])); if (bd.r) d.line(x + w, yy, x + w, yy + h, bd.r[1], bw(bd.r[0])); }
-        if (!ci.txt) continue;
-        const isNum = typeof ci.v === 'number' || ci.v instanceof ENG.XErr;
-        const ha = ci.st.ha || (isNum ? 'right' : typeof ci.v === 'boolean' ? 'center' : 'left');
-        const color = ci.o.fc || ci.st.fc || '000000', pad = 2.2 * k + 0.6;
-        const indent = (ci.st.in || 0) * 6.5 * k;
-        if (ci.st.wr) {
-          const lines = wrapLines(ci.txt, ci.bold, ci.size, w - 2 * pad - indent); const lh = ci.size * 1.22; const th = lines.length * lh;
-          let ty = ci.st.va === 'top' ? Y.get(r) + 1.5 : ci.st.va === 'center' ? Y.get(r) + (h - th) / 2 : Y.get(r) + h - th - 1.5;
-          d.clip(x, Y.get(r), w, h);
-          for (const ln of lines) { const tx = ha === 'center' ? x + w / 2 : ha === 'right' ? x + w - pad : x + pad + indent; d.text(tx, ty + ci.size * 0.92, ln, { size: ci.size, bold: ci.bold, italic: ci.italic, color, align: ha === 'center' ? 'center' : ha === 'right' ? 'right' : 'left' }); ty += lh; }
-          d.unclip();
-        } else {
-          let cw = w;
-          if (ha === 'left' && span[1] === 1 && !isNum) { for (let cc = c + 1; cc <= maxC && !hasContentAt(s, r, cc); cc++) cw += CWd(cc, 1); }
-          const ty = ci.st.va === 'top' ? Y.get(r) + ci.size + 1 : ci.st.va === 'center' ? Y.get(r) + h / 2 + ci.size * 0.36 : Y.get(r) + h - Math.max(1.6, h * 0.12);
-          d.clip(x, Y.get(r), cw, h);
-          const tx = ha === 'center' ? x + w / 2 : ha === 'right' ? x + w - pad : x + pad + indent;
-          d.text(tx, ty, ci.txt, { size: ci.size, bold: ci.bold, italic: ci.italic, color, align: ha === 'center' ? 'center' : ha === 'right' ? 'right' : 'left' });
-          d.unclip();
-        }
-      }
-      R.y = top + bh;
-    }
-    R.y += 8;
-    if (opts.charts !== false) for (const spec of sh.charts) chartBlock(R, spec);
-  }
-
-  // ---------------- gráficos: el mismo SVG de la pantalla, convertido a trazos PDF
-  function chartPDF(d, svgText, x0, y0, scale) {
-    const doc = new DOMParser().parseFromString(svgText, 'image/svg+xml'); const root = doc.documentElement;
-    const baseSize = +(root.getAttribute('font-size') || 11);
-    const col = v => (v && v !== 'none' && v[0] === '#') ? v.slice(1) : null;
-    const X = v => x0 + (+v) * scale, Y = v => y0 + (+v) * scale;
-    for (const el of root.children) {
-      const tag = el.tagName;
-      if (tag === 'rect') { const fill = col(el.getAttribute('fill')); if (fill) d.rect(X(el.getAttribute('x')), Y(el.getAttribute('y')), (+el.getAttribute('width')) * scale, (+el.getAttribute('height')) * scale, fill); }
-      else if (tag === 'line') d.line(X(el.getAttribute('x1')), Y(el.getAttribute('y1')), X(el.getAttribute('x2')), Y(el.getAttribute('y2')), col(el.getAttribute('stroke')) || '000000', (+(el.getAttribute('stroke-width') || 1)) * scale);
-      else if (tag === 'path') { const pts = []; (el.getAttribute('d') || '').replace(/[ML](-?[\d.]+),(-?[\d.]+)/g, (_, a, b) => { pts.push([X(a), Y(b)]); }); d.poly(pts, col(el.getAttribute('stroke')) || '000000', (+(el.getAttribute('stroke-width') || 1)) * scale); }
-      else if (tag === 'circle') d.circle(X(el.getAttribute('cx')), Y(el.getAttribute('cy')), (+el.getAttribute('r')) * scale, col(el.getAttribute('fill')), col(el.getAttribute('stroke')), (+(el.getAttribute('stroke-width') || 1)) * scale);
-      else if (tag === 'text') {
-        const size = (+(el.getAttribute('font-size') || baseSize)) * scale, bold = el.getAttribute('font-weight') === 'bold';
-        const anchor = el.getAttribute('text-anchor'); const align = anchor === 'middle' ? 'center' : anchor === 'end' ? 'right' : 'left';
-        const tr = el.getAttribute('transform'); let tx, ty, rot = 0;
-        if (tr) { const m = /translate\(([-\d.]+),([-\d.]+)\)(?:\s*rotate\(([-\d.]+)\))?/.exec(tr); tx = +m[1]; ty = +m[2]; rot = m[3] ? -(+m[3]) : 0; }
-        else { tx = +el.getAttribute('x'); ty = +el.getAttribute('y'); }
-        d.text(X(tx), Y(ty), el.textContent, { size, bold, align, rot, color: col(el.getAttribute('fill')) || '262626' });
-      }
-    }
-  }
-  function chartBlock(R, spec, texts) {
-    const scale = Math.min(1, R.CW / (spec.w * 0.75)) * 0.75;
-    const w = spec.w * scale, h = spec.h * scale;
-    let extra = 0; const parts = [];
-    if (texts) for (const t of texts) if (t.txt) { const lines = wrapLines(t.txt, t.bold, t.size, R.CW - 10); parts.push([t, lines]); extra += lines.length * t.size * 1.3 + 6; }
-    R.ensure(h + extra + 10);
-    const x0 = MAR + (R.CW - w) / 2;
-    R.doc.rect(x0, R.y, w, h, null, 'D9D9D9', 0.6);
-    chartPDF(R.doc, drawChart(spec), x0, R.y, scale);
-    R.y += h + 6;
-    for (const [t, lines] of parts) {
-      if (t.box) R.doc.rect(MAR, R.y - 1, R.CW, lines.length * t.size * 1.3 + 5, t.box);
-      for (const ln of lines) { R.doc.text(MAR + 5, R.y + t.size + 1, ln, { size: t.size, bold: t.bold, color: t.color || '1B2433' }); R.y += t.size * 1.3; }
-      R.y += 6;
-    }
-    R.y += 6;
-  }
-
-  // ---------------- contenido
-  const val = (sh, r, c) => ENG.get(SIDX[sh], r, c);
-  function kpiTiles(R, tiles) {
-    const n = tiles.length, gap = 8, w = (R.CW - gap * (n - 1)) / n, h = 46; R.ensure(h + 8);
-    tiles.forEach(([lab, txt, tone], i) => {
-      const x = MAR + i * (w + gap), bg = tone === 'ok' ? 'E8F3EA' : tone === 'bad' ? 'FBE9E9' : tone === 'warn' ? 'FFF4DE' : 'EEF2F8', bc = tone === 'ok' ? '2E7D32' : tone === 'bad' ? 'C62828' : tone === 'warn' ? '9C5700' : '2F5597';
-      R.doc.rect(x, R.y, w, h, bg); R.doc.rect(x, R.y, 3, h, bc);
-      R.doc.text(x + 9, R.y + 15, lab, { size: 7.5, color: '5B6577' });
-      const lines = wrapLines(txt, true, 12, w - 14); R.doc.text(x + 9, R.y + 33, lines[0], { size: lines[0].length > 16 ? 10 : 12.5, bold: true, color: '1B2433' });
-    });
-    R.y += h + 10;
-  }
-  function summary(R, meta) {
-    R.newPage('P'); const d = R.doc;
-    d.rect(MAR, R.y, R.CW, 64, NAVYH);
-    d.text(MAR + 12, R.y + 22, 'Informe de avance del proyecto', { size: 17, bold: true, color: 'FFFFFF' });
-    d.text(MAR + 12, R.y + 40, 'Simulador de formulación y evaluación de proyectos FONADE · Universidad del Cauca · v' + VERSION, { size: 9, color: 'D9E2F2' });
-    d.text(MAR + 12, R.y + 55, 'Generado el ' + meta.when + ' · ' + (ED === 'docente' ? 'edición docente' : 'edición estudiante'), { size: 8, color: 'D9E2F2' });
-    R.y += 76;
-    const info = [['Proyecto', meta.project], ['Responsables', String(val('Parametros', 7, 3) || '—')], ['Municipio', String(val('Parametros', 9, 3) || '—')], ['Tipo de proyecto', String(val('Parametros', 8, 3) || '—')],
-      ['Ruta académica', String(val('Parametros', 12, 3) || '—')], ['Nivel de uso', String(ENG.get(NIVEL[0], NIVEL[1], NIVEL[2]) || '—')], ['Escenario', String(ENG.get(ESCEN[0], ESCEN[1], ESCEN[2]) || '—')], ['Año base', String(val('Parametros', 10, 3) || '—')]];
-    const half = R.CW / 2;
-    info.forEach(([a, b], i) => { const x = MAR + (i % 2) * half, y = R.y + Math.floor(i / 2) * 15; d.text(x, y + 10, a, { size: 8, color: '5B6577' }); const t = wrapLines(b, true, 9, half - 95)[0]; d.text(x + 88, y + 10, t, { size: 9, bold: true, color: '1B2433' }); });
-    R.y += Math.ceil(info.length / 2) * 15 + 10;
-    const van = val('Tablero', 12, 3), tir = val('Tablero', 13, 3), vani = val('Tablero', 12, 6), pri = val('Evaluacion', 49, 3), al = val('Tablero', 23, 6), rv = val('Tablero', 24, 6);
-    const money = v => typeof v === 'number' ? '$' + fmtNumber(Math.round(v), '#,##0') : display(v);
-    kpiTiles(R, [['VAN del proyecto', money(van), typeof van === 'number' && van > 0 ? 'ok' : 'bad'], ['TIR del proyecto', typeof tir === 'number' ? fmtNumber(tir, '0.0%') : 'No calculable', typeof tir === 'number' ? '' : 'warn'],
-      ['VAN del inversionista', money(vani), typeof vani === 'number' && vani > 0 ? 'ok' : 'bad'], ['Recuperación', typeof pri === 'number' ? fmtNumber(pri, '0.0') + ' años' : 'No se recupera', typeof pri === 'number' ? '' : 'warn']]);
-    const dict = String(val('Tablero', 9, 2) || ''); const good = /^VIABLE/.test(dict);
-    R.ensure(30); d.rect(MAR, R.y, R.CW, 24, good ? 'E2EFDA' : 'FCE4D6'); d.text(MAR + 9, R.y + 16, 'Dictamen: ' + dict, { size: 11, bold: true, color: good ? '375623' : 'C00000' }); R.y += 32;
-    R.sub('Lectura automática del resultado'); R.para(String(val('Tablero', 27, 2) || ''));
-    R.sub('Tres estados del resultado');
-    for (let r = 32; r <= 34; r++) R.para(String(val('Tablero', r, 2) || '') + ' ' + String(val('Tablero', r, 3) || ''), { size: 8.6 });
-    // avance de captura
-    const s = SIDX.Captura_Basica; let pro = 0, ej = 0, su = 0;
-    for (const x of M.sheets[s].cells) if (x[1] === 6 && x[0] >= 11 && x[0] <= 100) { const v = ENG.get(s, x[0], 6); if (v === 'Propio') pro++; else if (v === 'Ejemplo') ej++; else if (v === 'Sin usar') su++; }
-    const tot = pro + ej + su;
-    R.sub('Avance de la captura básica');
-    R.ensure(40); const bw = R.CW, bx = MAR, by = R.y;
-    if (tot) { const w1 = bw * pro / tot, w2 = bw * ej / tot; d.rect(bx, by, w1, 12, '2E7D32'); d.rect(bx + w1, by, w2, 12, 'EDA100'); d.rect(bx + w1 + w2, by, bw - w1 - w2, 12, 'BFC5CF'); }
-    R.y += 18;
-    R.para(`${pro} de ${tot} datos propios (verde) · ${ej} siguen con el valor del caso de ejemplo (amarillo) · ${su} sin usar (gris).`, { size: 8.6 });
-    const res = ENG.get(...(() => { const a = M.names.Residuos_Ejemplo; return [a[0], a[1], a[2]]; })());
-    if (res > 0) R.para(`Atención: ${res} dato(s) del caso de ejemplo siguen activos fuera de las preguntas del nivel básico (vea la sección «Datos del ejemplo que siguen activos» de Captura básica).`, { size: 8.6, bold: true, color: 'C00000' });
-    // controles con observaciones
-    const c = SIDX.Controles; const items = [];
-    for (let r = 6; r <= 45; r++) { const st = ENG.get(c, r, 5); if (st === 'ALERTA' || st === 'REVISAR') items.push([st, String(ENG.get(c, r, 3) || ''), String(ENG.get(c, r, 6) || '')]); }
-    R.sub(`Controles: ${al || 0} alerta(s) y ${rv || 0} punto(s) por revisar`);
-    if (!items.length) R.para('El libro pasa todas las pruebas automáticas.', { size: 8.6 });
-    for (const [st, t, act] of items) R.para(`${st === 'ALERTA' ? 'ALERTA' : 'REVISAR'} · ${t}${act ? ' — ' + act : ''}`, { size: 8.4, color: st === 'ALERTA' ? 'C00000' : '9C5700' });
-  }
-  function inputsSection(R) {
-    R.heading('Anexo · Datos que usted ingresó', 'P');
-    const rows = [], cleared = [];
-    for (const [s, r, c] of INPUTS) {
-      if (!M.sheets[s].show) continue;
-      const v = ENG.get(s, r, c), dflt = DEFAULTS.get(s + ':' + r + ':' + c); if (v === dflt) continue;
-      const x = CELL[s].get(r * 1000 + c), code = M.numfmts[x[3]];
-      if ((v === null || v === '' || v === 0) && dflt !== null && dflt !== '' && dflt !== 0) { cleared.push((LABEL[SN[s]] || SN[s]) + ' ' + colL(c) + r); continue; }
-      rows.push([LABEL[SN[s]] || SN[s], colL(c) + r, rowLabel(s, r) || '', display(v, code), display(dflt, code)]);
-    }
-    R.para(rows.length || cleared.length ? `${rows.length} celdas de entrada tienen un valor propio distinto al del caso de ejemplo (tabla siguiente)${cleared.length ? ' y ' + cleared.length + ' celdas del ejemplo quedaron vacías o en cero' : ''}.` : 'Todavía no ha cambiado ningún dato: el simulador conserva el caso de ejemplo completo.', { size: 9 });
-    if (cleared.length) R.para('Celdas del ejemplo que dejó vacías o en cero: ' + cleared.join(', ') + '.', { size: 7.6, color: '5B6577' });
-    if (!rows.length) return;
-    const ws = [0.15, 0.07, 0.40, 0.19, 0.19].map(f => f * R.CW), hdrs = ['Hoja', 'Celda', 'Concepto', 'Su valor', 'Valor del ejemplo'];
-    const drawHdr = () => { R.ensure(20); let x = MAR; R.doc.rect(MAR, R.y, R.CW, 15, 'D9E1F2'); hdrs.forEach((h, i) => { R.doc.text(x + 3, R.y + 10.5, h, { size: 8, bold: true, color: NAVYH }); x += ws[i]; }); R.y += 15; };
-    drawHdr();
-    for (const row of rows) {
-      const cells = row.map((t, i) => wrapLines(t, false, 8, ws[i] - 6).slice(0, 3)); const h = Math.max(...cells.map(l => l.length)) * 10.4 + 4;
-      if (h > R.room()) { R.newPage('P'); drawHdr(); }
-      let x = MAR; cells.forEach((ls, i) => { ls.forEach((ln, j) => R.doc.text(i >= 3 ? x + ws[i] - 3 : x + 3, R.y + 10 + j * 10.4, ln, { size: 8, color: i === 4 ? '7F7F7F' : '1B2433', bold: i === 3, align: i >= 3 ? 'right' : 'left' })); x += ws[i]; });
-      R.y += h; R.doc.line(MAR, R.y, MAR + R.CW, R.y, 'E3E7EE', 0.5);
-    }
-    R.y += 8;
-  }
-  function chartsSection(R) {
-    R.heading('Gráficos de los estados financieros y de los indicadores', 'P');
-    const s = SIDX.Graficos;
-    for (const spec of M.sheets[s].charts) {
-      const como = String(ENG.get(s, spec.at[0] + 15, spec.at[1]) || ''), suyo = String(ENG.get(s, spec.at[0] + 16, spec.at[1]) || '');
-      chartBlock(R, spec, [{ txt: suyo, size: 8.8, bold: true, color: NAVYH, box: 'DDEBF7' }, { txt: como, size: 8, color: '5B6577' }]);
-    }
-  }
-  const SECTIONS = [
-    { id: 'captura', label: 'Captura básica', desc: 'Preguntas, valores y estado de cada dato', on: true, sheets: ['Captura_Basica'] },
-    { id: 'tablero', label: 'Tablero y controles', desc: 'Dictamen, indicadores y las 32 pruebas de coherencia', on: true, sheets: ['Tablero', 'Controles'] },
-    { id: 'graficos', label: 'Gráficos', desc: 'Los 12 gráficos con su lectura «En su proyecto»', on: true, run: R => chartsSection(R) },
-    { id: 'estados', label: 'Estados financieros', desc: 'Estado de resultados, balance y flujo de caja', on: true, sheets: ['EERR', 'Balance', 'Flujo_Caja'] },
-    { id: 'evaluacion', label: 'Evaluación', desc: 'Evaluación financiera, punto de equilibrio y sensibilidad', on: true, sheets: ['Evaluacion', 'Equilibrio', 'Sensibilidad'] },
-    { id: 'captura_full', label: 'Hojas de captura completas', desc: 'Parámetros, mercado, ingresos, costos, inversiones, nómina, gastos y financiación', on: false, sheets: ['Parametros', 'Mercado', 'Ingresos', 'Costos', 'CAPEX', 'Nomina', 'Gastos', 'Financiacion'] },
-    { id: 'social', label: 'Proyecciones y evaluación social', desc: 'Motor de cálculo y evaluación económica y social', on: false, sheets: ['Proyecciones', 'Eval_Social'] },
-    { id: 'inputs', label: 'Anexo: datos que usted ingresó', desc: 'Lista de las celdas que cambió frente al caso de ejemplo', on: true, run: R => inputsSection(R) },
-    { id: 'actual', label: 'Hoja que está viendo', desc: '', on: false, current: true }
-  ];
-  async function buildReport(selected) {
-    const project = String(ENG.get(PNAME[0], PNAME[1], PNAME[2]) || 'Proyecto sin nombre');
-    const when = new Date().toLocaleString('es-CO', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-    const R = new Report({ project, when });
-    summary(R, { project, when });
-    const done = new Set();
-    for (const sec of SECTIONS) {
-      if (!selected.has(sec.id)) continue;
-      if (sec.run) { sec.run(R); continue; }
-      const list = sec.current ? [cur] : sec.sheets;
-      for (const n of list) {
-        if (!(n in SIDX) || !M.sheets[SIDX[n]].show || done.has(n)) continue; done.add(n);
-        const s = SIDX[n];
-        const title = String(ENG.get(s, 2, 2) || LABEL[n] || n);
-        const [, maxC] = usedArea(s); let tot = 0; for (let c = 2; c <= maxC; c++) tot += PX_W(M.sheets[s].cols[c] != null ? M.sheets[s].cols[c] : null);
-        R.heading((LABEL[n] || n) + ' · ' + title, tot * 0.75 > 523 * 1.02 ? 'L' : 'P');
-        sheetTable(R, s, { fromRow: 3, charts: n !== 'Graficos' });
-      }
-    }
-    R.footers();
-    return R.doc.bytes('Informe de avance · ' + project);
-  }
-  ACT.pdf = async () => {
-    const curLabel = LABEL[cur] || cur;
-    const body = '<p>Elija qué incluir. El informe siempre empieza con un resumen: dictamen, indicadores, avance de la captura y controles pendientes.</p><div style="display:grid;gap:6px;margin:8px 0">'
-      + SECTIONS.map(sec => `<label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="pdf_${sec.id}" ${sec.on ? 'checked' : ''} style="margin-top:3px"><span><b>${esc(sec.current ? sec.label + ' (' + curLabel + ')' : sec.label)}</b>${sec.desc ? '<br><small style="color:#5B6577">' + esc(sec.desc) + '</small>' : ''}</span></label>`).join('') + '</div>';
-    const pending = modal('Descargar informe de avance en PDF', body, [['Cancelar', null], ['Generar PDF', 'go', 'pri']]);
-    const sel = new Set(SECTIONS.filter(x => x.on).map(x => x.id));
-    setTimeout(() => SECTIONS.forEach(sec => { const el = document.getElementById('pdf_' + sec.id); if (el) el.onchange = () => { if (el.checked) sel.add(sec.id); else sel.delete(sec.id); }; }), 0);
-    if (await pending !== 'go') return;
-    toast('Generando el informe…', 8000);
-    await new Promise(r => setTimeout(r, 30));
-    try {
-      const bytes = await buildReport(sel);
-      await saveFile(`${fileBase()}_informe_avance_${today()}.pdf`, new Blob([bytes], { type: 'application/pdf' }), 'application/pdf');
-    } catch (e) { console.error(e); modal('No se pudo generar el informe', '<p>Ocurrió un error al armar el PDF. Intente con menos secciones o recargue la página.</p>', [['Cerrar', 0, 'pri']]); }
-  };
-  window.__PDF = { buildReport, SECTIONS };
-
   // ======================================================= arranque
   buildNav();
   updateTop(); updateSaved();
@@ -4111,40 +3838,103 @@ function __startApp() {
   go(start);
   window.addEventListener('resize', () => { const v = VIEWS[SIDX[cur]]; if (v) placeCharts(v); });
   if (restored) toast('Se recuperaron los datos que guardó en este navegador.', 4200);
-  window.__SIM = { ENG, go, commit, display, fmtNumber, buildXlsx, unzip, readXlsxInputs, currentInputs, VIEWS, SIDX };
+  window.__SIM = { ENG, go, commit, display, fmtNumber, buildXlsx, unzip, readXlsxInputs, currentInputs, VIEWS, SIDX, ROLE_ID };
 }
 </script>
 <script>
-// ===== Selector de edici&oacute;n =====
+// ===== Selector de rol y arranque =====
 
 (function() {
-  function boot(edition) {
-    if (edition === 'docente') {
+  var grid = document.getElementById('roleGrid');
+
+  // Construir tarjetas de rol dinámicamente
+  var ids = Object.keys(ROLES);
+  ids.forEach(function(id) {
+    var r = ROLES[id];
+    var card = document.createElement('button');
+    card.className = 'role-card';
+    card.tabIndex = 0;
+    card.setAttribute('aria-label', 'Entrar como ' + r.label);
+    card.dataset.role = id;
+    card.innerHTML = '<span class="icon">' + r.icon + '</span>'
+      + '<h3>' + r.label + '</h3>'
+      + '<p>' + r.desc + '</p>'
+      + '<span class="badge">' + r.badge + '</span>';
+    card.addEventListener('click', function() { boot(id); });
+    grid.appendChild(card);
+  });
+
+  function boot(roleId) {
+    var role = ROLES[roleId];
+    var ed = role.edition;
+
+    // Asignar modelos globales según edición
+    if (ed === 'docente') {
       window.MODEL = MODEL_DOCENTE;
       window.FN = FN_DOCENTE;
     } else {
       window.MODEL = MODEL_ESTUDIANTE;
       window.FN = FN_ESTUDIANTE;
     }
+
+    // Inyectar configuración de rol
+    window.__ROLE = {
+      id: roleId,
+      label: role.label,
+      badge: role.badge,
+      edition: ed,
+      palette: role.palette,
+      showFormulas: role.showFormulas,
+      groupFilter: role.groupFilter,
+      language: role.language,
+      features: role.features
+    };
+
+    // Inyectar paleta como CSS custom properties
+    var p = role.palette;
+    var root = document.documentElement;
+    if (p.navy) root.style.setProperty('--navy', p.navy);
+    if (p.accent) root.style.setProperty('--accent', p.accent);
+    if (p.surface) root.style.setProperty('--surface', p.surface);
+    if (p.paper) root.style.setProperty('--paper', p.paper);
+    if (p.line) root.style.setProperty('--line', p.line);
+    if (p.kpiOk) root.style.setProperty('--kpi-ok', p.kpiOk);
+    if (p.kpiBad) root.style.setProperty('--kpi-bad', p.kpiBad);
+
+    // Override textos FONADE en modelo (celdas Inicio)
+    (function patchModel(M) {
+      if (!M || !M.sheets) return;
+      var inicio = M.sheets.find(function(s){ return s.name === 'Inicio'; });
+      if (!inicio || !inicio.cells) return;
+      for (var i = 0; i < inicio.cells.length; i++) {
+        var c = inicio.cells[i];
+        if (typeof c[5] === 'string' && c[5].indexOf('FONADE') !== -1) {
+          c[5] = c[5].replace(/Modelo FONADE Unicauca 2026 v3\\.5/g, 'Simulador Financiero para Proyectos de Inversión · v4.0')
+                      .replace(/v3\\.5 \\(noviembre de 2026\\)/g, 'v4.0 (diciembre de 2026)')
+                      .replace(/v3\\.5/g, 'v4.0')
+                      .replace(/FONADE Unicauca/g, 'Financiero');
+        }
+      }
+    })(window.MODEL);
+
+    // Ocultar splash, mostrar app
     document.getElementById('splashBg').classList.add('hidden');
     document.getElementById('app').style.display = 'contents';
+
     try { __startApp(); } catch(e) { console.error('Error al iniciar:', e); }
-    // Insertar botón "Cambiar edición" en el header
+
+    // Insertar botón "Cambiar rol"
     var hdr = document.querySelector('.top');
     if (hdr) {
       var btn = document.createElement('button');
-      btn.textContent = '\u21A9 Cambiar edici\u00F3n';
-      btn.title = 'Volver a la pantalla de selecci\u00F3n';
-      btn.style.cssText = 'margin-left:12px;padding:4px 14px;border:1px solid rgba(255,255,255,.35);border-radius:6px;background:rgba(255,255,255,.12);color:#fff;font:600 12px/1 var(--font-ui,sans-serif);cursor:pointer;letter-spacing:.2px;transition:background .15s';
-      btn.onmouseenter = function(){ btn.style.background='rgba(255,255,255,.25)'; };
-      btn.onmouseleave = function(){ btn.style.background='rgba(255,255,255,.12)'; };
-      btn.onclick = function(){ location.reload(); };
+      btn.textContent = '\u21A9 Cambiar rol';
+      btn.title = 'Volver a la pantalla de selección de rol';
+      btn.className = 'btn ghost';
+      btn.style.marginLeft = '12px';
+      btn.onclick = function() { location.reload(); };
       hdr.appendChild(btn);
     }
   }
-  document.getElementById('btnDoc').addEventListener('click', function() { boot('docente'); });
-  document.getElementById('btnEst').addEventListener('click', function() { boot('estudiante'); });
-  document.getElementById('btnEst').focus();
 })();
 
 </script>
